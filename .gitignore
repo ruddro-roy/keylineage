@@ -1,0 +1,27 @@
+.DS_Store
+.env
+.env.*
+!.env.example
+.idea/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.venv/
+.vscode/
+__pycache__/
+*.egg-info/
+*.py[cod]
+build/
+dist/
+htmlcov/
+coverage.xml
+.coverage
+
+# KeyLineage runtime state and cryptographic material
+.keylineage/
+demo/fixtures/encrypted/
+demo/fixtures/identities/
+demo/fixtures/plaintext/
+*.agekey
+*.pem
+*.key
