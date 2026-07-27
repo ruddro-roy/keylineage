@@ -1,0 +1,49 @@
+{
+  "product": "KeyLineage",
+  "status": "COMPLETED",
+  "run_id": "keylineage-run-6e429243677c86f8bea69cc6",
+  "asset_urn": "urn:li:dataset:(urn:li:dataPlatform:keylineage,customer_orders,PROD)",
+  "blast_radius": {
+    "upstream_assets": 2,
+    "downstream_assets": 2,
+    "owners": 2
+  },
+  "decision": {
+    "mode": "FAST_REWRAP",
+    "rule": "ROUTINE_TRUSTED_KEY_CHANGE",
+    "reason": "The current data key remains trusted"
+  },
+  "execution": {
+    "previous_generation": 7,
+    "new_generation": 8,
+    "bytes_written": 7855
+  },
+  "verification": {
+    "passed": true,
+    "assertions": {
+      "authorized_identity_can_decrypt": true,
+      "removed_identity_cannot_decrypt_current_copy": true,
+      "output_validates_under_backend": true,
+      "payload_identity_preserved": true
+    }
+  },
+  "datahub_writeback": {
+    "operations": [
+      "state_tags",
+      "structured_properties",
+      "description",
+      "document"
+    ],
+    "document_urn": "urn:li:document:keylineage-run-6e429243677c86f8bea69cc6",
+    "re_read_verified_tag": true
+  },
+  "timeline": [
+    "DATAHUB_CONTEXT",
+    "DECISION",
+    "BACKEND_PLAN",
+    "APPROVAL",
+    "EXECUTION",
+    "VERIFICATION",
+    "DATAHUB_WRITEBACK"
+  ]
+}
