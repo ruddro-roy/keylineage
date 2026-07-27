@@ -179,11 +179,12 @@ def verify_packet(
         )
 
         connection.execute(rollback_expression.sql(dialect="sqlite"))
+        source_row_count_after_rollback = _row_count(connection, source_relation)
         rollback_restored = (
             not _relation_exists(connection, compatibility_relation, "view")
             and _relation_exists(connection, source_relation, "table")
             and _columns(connection, source_relation) == source_columns
-            and _row_count(connection, source_relation) == 2
+            and source_row_count_after_rollback == 2
         )
     except sqlite3.DatabaseError as exc:
         raise VerificationError("SQLite compatibility rehearsal failed") from exc
@@ -218,6 +219,7 @@ def verify_packet(
         old_consumer_passed=replay.old_passed,
         new_consumer_passed=replay.new_passed,
         rollback_restored=rollback_restored,
+        source_row_count_after_rollback=source_row_count_after_rollback,
         artifact_hashes_match=hashes_match,
         compatibility_view=".".join(compatibility_relation.parts),
         actual_datahub_queries_replayed=replay.count,

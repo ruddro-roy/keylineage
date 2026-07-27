@@ -414,18 +414,22 @@ function ApprovalInspector({
   const waiting = run?.state === "PLANNED";
   const completed = proof?.status === "COMPLETED";
   const verification = proof?.verification;
+  const queryCount = Number(verification?.actual_datahub_queries_replayed ?? 0);
+  const sourceRows = Number(verification?.source_row_count_after_rollback ?? 0);
+  const contractExecuted = Boolean(verification?.contract_executed);
   const writebackCheck = mode === "live"
-    ? ["Fresh DataHub read", Boolean(proof?.datahub_writeback.fresh_read_verified)] as const
+    ? [`Fresh DataHub read · ${String(Boolean(proof?.datahub_writeback.fresh_read_verified))}`, Boolean(proof?.datahub_writeback.fresh_read_verified)] as const
     : [
-      "No catalog write-back",
+      "Catalog write-back · none",
       proof?.datahub_writeback.operations.length === 0
         && proof?.datahub_writeback.fresh_read_verified === false,
     ] as const;
   const checks = completed && verification
     ? [
-      ["Catalog query evidence replayed", Number(verification.actual_datahub_queries_replayed ?? 0) > 0],
-      ["New source writes visible", Boolean(verification.new_write_visible)],
-      ["Rollback restored source", Boolean(verification.rollback_restored)],
+      [`Catalog queries replayed · ${queryCount}`, queryCount > 0],
+      [`New source write visible · ${String(Boolean(verification.new_write_visible))}`, Boolean(verification.new_write_visible)],
+      [`Rollback restored · ${sourceRows} source rows retained`, Boolean(verification.rollback_restored) && sourceRows > 0],
+      [`Contract executed · ${String(contractExecuted)}`, !contractExecuted],
       writebackCheck,
     ] as const
     : [

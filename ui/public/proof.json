@@ -1,6 +1,6 @@
 {
   "approval": {
-    "approved_at": "2026-07-27T08:27:01.467424Z",
+    "approved_at": "2026-07-27T09:18:51.648982Z",
     "approved_by": "urn:li:corpuser:customer-data-owner",
     "approved_context_digest": "sha256:6135feca62b53ae22b3a934fc43f4ed1cb6b3eebdf6b745bcab4d7fa543bd98e",
     "approved_packet_digest": "sha256:5c052d840ceb76371e196acbf613ce315106cb03299576e748a8a624e5d1a22c"
@@ -211,6 +211,7 @@
     "passed": true,
     "rollback_restored": true,
     "source_column_retained": true,
+    "source_row_count_after_rollback": 2,
     "sql_parsed": true,
     "structural_probe_passed": false,
     "structural_probe_used": false,

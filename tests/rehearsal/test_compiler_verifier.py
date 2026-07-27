@@ -382,6 +382,7 @@ def test_proof_is_valid_and_contains_hashes(
     assert payload["context_digest"] == context.snapshot_digest
     assert len(payload["artifacts"]) == 7
     assert payload["verification"]["rollback_restored"] is True
+    assert payload["verification"]["source_row_count_after_rollback"] == 2
 
 
 def test_replay_budget_enforces_wall_clock_and_vm_step_limits(

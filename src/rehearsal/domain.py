@@ -230,6 +230,7 @@ class VerificationEvidence(FrozenModel):
     old_consumer_passed: bool
     new_consumer_passed: bool
     rollback_restored: bool
+    source_row_count_after_rollback: int = Field(ge=0)
     artifact_hashes_match: bool
     compatibility_view: NonEmptyString
     actual_datahub_queries_replayed: int = Field(ge=0)
