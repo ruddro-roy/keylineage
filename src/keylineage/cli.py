@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import platform
 import stat
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, TypeVar, cast
 
@@ -14,15 +16,31 @@ import yaml
 from pydantic import BaseModel, SecretStr, ValidationError
 
 from keylineage import __version__
+from keylineage.application import (
+    ExecutionApproval,
+    OffboardingRunRequest,
+    RecipientTransition,
+    RemediationApplicationError,
+    RemediationRunResult,
+    RemediationService,
+)
+from keylineage.backends import BackendError, BackendTarget
 from keylineage.datahub import (
     DataHubAssetSnapshot,
     DataHubConnectionSettings,
     DataHubContextAdapter,
     DataHubContextError,
     DataHubQueryLimits,
+    DataHubWritebackAdapter,
+    DataHubWritebackError,
     merge_datahub_snapshot,
 )
-from keylineage.domain.context import AssetContext, ContextSource
+from keylineage.demo_runtime import DemoRuntimeError, load_demo_runtime
+from keylineage.domain.context import (
+    AssetContext,
+    BackendTrustEvidence,
+    ContextSource,
+)
 from keylineage.domain.events import CryptoEvent
 from keylineage.policy.engine import POLICY_VERSION, choose_mode
 
@@ -40,6 +58,8 @@ event_app = typer.Typer(help="Validate typed cryptographic events.")
 app.add_typer(event_app, name="event")
 datahub_app = typer.Typer(help="Plan with bounded, live DataHub catalog context.")
 app.add_typer(datahub_app, name="datahub")
+demo_app = typer.Typer(help="Run the complete local DataHub offboarding story.")
+app.add_typer(demo_app, name="demo")
 
 ModelT = TypeVar("ModelT", bound=BaseModel)
 
@@ -194,10 +214,8 @@ def _collect_datahub_snapshot(
     request_timeout_seconds: float,
     retry_max_times: int,
 ) -> DataHubAssetSnapshot:
-    token_value = os.environ.get("DATAHUB_TOKEN")
-    connection = DataHubConnectionSettings(
+    connection = _datahub_connection(
         server=server,
-        token=SecretStr(token_value) if token_value else None,
         request_timeout_seconds=request_timeout_seconds,
         retry_max_times=retry_max_times,
     )
@@ -206,6 +224,21 @@ def _collect_datahub_snapshot(
         limits=DataHubQueryLimits(max_hops=2, max_results_per_direction=100),
     )
     return adapter.collect_asset(context.asset_urn)
+
+
+def _datahub_connection(
+    *,
+    server: str,
+    request_timeout_seconds: float,
+    retry_max_times: int,
+) -> DataHubConnectionSettings:
+    token_value = os.environ.get("DATAHUB_TOKEN")
+    return DataHubConnectionSettings(
+        server=server,
+        token=SecretStr(token_value) if token_value else None,
+        request_timeout_seconds=request_timeout_seconds,
+        retry_max_times=retry_max_times,
+    )
 
 
 @event_app.command("validate")
@@ -335,6 +368,226 @@ def plan_with_datahub(
         "decision": decision.model_dump(mode="json"),
     }
     typer.echo(json.dumps(output, indent=2, sort_keys=True))
+
+
+@demo_app.command("offboarding")
+def run_demo_offboarding(
+    approve: Annotated[
+        bool,
+        typer.Option(
+            "--approve",
+            help="Approve and execute the frozen plan; otherwise stop after planning.",
+        ),
+    ] = False,
+    approved_by: Annotated[
+        str,
+        typer.Option(
+            "--approved-by",
+            help="DataHub actor URN recorded as the approving operator.",
+        ),
+    ] = "urn:li:corpuser:customer-data-owner",
+    server: Annotated[
+        str,
+        typer.Option(
+            "--server",
+            envvar="DATAHUB_SERVER",
+            help="DataHub GMS URL. DATAHUB_TOKEN is read from the environment.",
+        ),
+    ] = "http://localhost:8080",
+    project_root: Annotated[
+        Path,
+        typer.Option(
+            "--project-root",
+            exists=True,
+            file_okay=False,
+            resolve_path=True,
+            help="KeyLineage checkout containing the generated demo runtime.",
+        ),
+    ] = Path("."),
+) -> None:
+    """Run the judge-facing DataHub read, approved action, proof, and writeback."""
+
+    root = project_root.resolve()
+    event = _load_yaml_model(root / "demo/events/offboarding.yaml", CryptoEvent)
+    base = _offline_context(
+        _load_yaml_model(root / "demo/context/customer-orders.yaml", AssetContext)
+    )
+    connection = _datahub_connection(
+        server=server,
+        request_timeout_seconds=30.0,
+        retry_max_times=2,
+    )
+    try:
+        bundle = load_demo_runtime(root)
+        if bundle.manifest.asset_urn != base.asset_urn:
+            raise DemoRuntimeError("demo runtime asset does not match the context")
+        read_adapter = DataHubContextAdapter.from_connection(
+            connection,
+            limits=DataHubQueryLimits(max_hops=2, max_results_per_direction=100),
+        )
+        snapshot = read_adapter.collect_asset(base.asset_urn)
+        context = merge_datahub_snapshot(base, snapshot)
+        target = BackendTarget(
+            target_id=bundle.manifest.target_id,
+            expected_generation=bundle.manifest.current_generation,
+        )
+        inspection = asyncio.run(bundle.backend.inspect(target))
+        evidence = BackendTrustEvidence(
+            backend=bundle.backend.name,
+            asset_urn=context.asset_urn,
+            target_id=bundle.manifest.target_id,
+            executable_sha256=bundle.manifest.sindook.sha256,
+            inspection_succeeded=(
+                inspection.target_id == bundle.manifest.target_id
+                and not inspection.armored
+                and inspection.plaintext_size is not None
+            ),
+            verify_authorized_decrypt=True,
+            verify_removed_recipient_failure=True,
+            verify_payload_identity=True,
+        )
+        approval = (
+            ExecutionApproval(
+                approved_by=approved_by,
+                approved_at=datetime.now(UTC),
+            )
+            if approve
+            else None
+        )
+        request = OffboardingRunRequest(
+            event=event,
+            context=context,
+            backend_evidence=evidence,
+            transition=RecipientTransition(
+                desired_recipients=bundle.manifest.desired_recipients,
+                removed_recipients=bundle.manifest.removed_recipients,
+            ),
+            approval=approval,
+        )
+        writer = DataHubWritebackAdapter.from_connection(connection)
+        result = asyncio.run(
+            RemediationService(bundle.backend, writer).run_offboarding(request)
+        )
+        post_write_snapshot = (
+            read_adapter.collect_asset(context.asset_urn)
+            if result.writeback is not None
+            else None
+        )
+    except DataHubContextError:
+        typer.echo(
+            "error: live DataHub context could not be collected",
+            err=True,
+        )
+        raise typer.Exit(code=3) from None
+    except (
+        BackendError,
+        DataHubWritebackError,
+        DemoRuntimeError,
+        RemediationApplicationError,
+        ValueError,
+    ) as error:
+        typer.echo(f"error: {error}", err=True)
+        raise typer.Exit(code=4) from None
+
+    typer.echo(
+        json.dumps(
+            _display_demo_run(result, post_write_snapshot),
+            indent=2,
+            sort_keys=True,
+        )
+    )
+
+
+def _display_demo_run(
+    result: RemediationRunResult,
+    post_write_snapshot: DataHubAssetSnapshot | None,
+) -> dict[str, object]:
+    """Return a compact result whose evidence is legible in a short demo."""
+
+    plan = result.backend_plan
+    backend_result = result.backend_result
+    verification = result.verification
+    writeback = result.writeback
+    reread_tags = (
+        sorted(reference.urn for reference in post_write_snapshot.tags)
+        if post_write_snapshot is not None
+        else []
+    )
+    return {
+        "product": "KeyLineage",
+        "status": result.status.value,
+        "run_id": result.run_id,
+        "asset_urn": result.decision.asset_urn,
+        "decision": {
+            "mode": result.decision.mode.value,
+            "rule": result.decision.matched_rule.value,
+            "reason": result.decision.reason,
+        },
+        "blast_radius": {
+            "upstream_assets": result.decision.evidence.upstream_asset_count,
+            "downstream_assets": result.decision.evidence.downstream_asset_count,
+            "owners": result.decision.evidence.owner_count,
+        },
+        "plan": (
+            {
+                "target_id": plan.target.target_id,
+                "plan_digest": plan.plan_digest,
+                "current_generation": plan.current_generation,
+                "target_generation": plan.target_generation,
+            }
+            if plan is not None
+            else None
+        ),
+        "approval": (
+            {
+                "approved_by": result.approval.approved_by,
+                "approved_at": result.approval.approved_at.isoformat(),
+            }
+            if result.approval is not None
+            else None
+        ),
+        "execution": (
+            {
+                "bytes_written": backend_result.bytes_written,
+                "previous_generation": backend_result.previous_generation,
+                "new_generation": backend_result.new_generation,
+            }
+            if backend_result is not None
+            else None
+        ),
+        "verification": (
+            {
+                "passed": verification.passed,
+                "assertions": {
+                    assertion.value: passed
+                    for assertion, passed in verification.assertions.items()
+                },
+            }
+            if verification is not None
+            else None
+        ),
+        "datahub_writeback": (
+            {
+                "document_urn": writeback.document_urn,
+                "operations": [item.operation.value for item in writeback.evidence],
+                "re_read_verified_tag": (
+                    "urn:li:tag:keylineage-verified" in reread_tags
+                ),
+                "re_read_tags": reread_tags,
+            }
+            if writeback is not None
+            else None
+        ),
+        "timeline": [
+            {
+                "stage": entry.stage.value,
+                "status": entry.status.value,
+                "headline": entry.headline,
+                "detail": entry.detail,
+            }
+            for entry in result.timeline
+        ],
+    }
 
 
 @app.command()

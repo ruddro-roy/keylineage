@@ -1,4 +1,4 @@
-"""Public read-only DataHub context boundary for KeyLineage."""
+"""Public DataHub context and remediation writeback boundaries for KeyLineage."""
 
 from keylineage.datahub.adapter import (
     DataHubContextAdapter,
@@ -19,6 +19,17 @@ from keylineage.datahub.models import (
     DataHubOwnerReference,
     DataHubQueryLimits,
 )
+from keylineage.datahub.writeback import (
+    DataHubDocumentType,
+    DataHubWritebackAdapter,
+    DataHubWritebackError,
+    DataHubWritebackRequest,
+    DataHubWritebackResult,
+    DataHubWriteEvidence,
+    DataHubWriteOperation,
+    DataHubWriteTools,
+    StructuredPropertyValue,
+)
 
 __all__ = [
     "DataHubAssetSnapshot",
@@ -26,6 +37,7 @@ __all__ = [
     "DataHubContextAdapter",
     "DataHubContextError",
     "DataHubDependencyUnavailableError",
+    "DataHubDocumentType",
     "DataHubEntityUnavailableError",
     "DataHubLineageNode",
     "DataHubLineageSlice",
@@ -35,5 +47,13 @@ __all__ = [
     "DataHubReadError",
     "DataHubReadTools",
     "DataHubResponseError",
+    "DataHubWriteEvidence",
+    "DataHubWriteOperation",
+    "DataHubWriteTools",
+    "DataHubWritebackAdapter",
+    "DataHubWritebackError",
+    "DataHubWritebackRequest",
+    "DataHubWritebackResult",
+    "StructuredPropertyValue",
     "merge_datahub_snapshot",
 ]

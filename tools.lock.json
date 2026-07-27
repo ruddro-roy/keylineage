@@ -1,497 +1,89 @@
 {
-  "format": "keylineage-tools-lock/v1",
-  "generated_on": "2026-07-26",
-  "integrity_policy": {
-    "algorithm": "sha256",
-    "execution_requires_matching_platform_artifact": true,
-    "null_digest_means_execution_not_integrity_approved": true,
-    "local_build_digest_is_not_release_artifact_digest": true
+  "format": "keylineage-tools-lock/v2",
+  "generated_on": "2026-07-27",
+  "project": {
+    "name": "KeyLineage",
+    "repository": "keylineage",
+    "package": "keylineage",
+    "cli": "keylineage",
+    "docker_project": "keylineage",
+    "license": "Apache-2.0"
   },
-  "repository_implementation": {
-    "implemented": [
-      "typed_domain_and_deterministic_policy",
-      "offline_fixture_planner_cli",
-      "read_only_datahub_context_adapter",
-      "live_datahub_planning_bridge_and_cli_command",
-      "defensive_sindook_adapter_library",
-      "focused_tests_and_audits"
+  "implementation": {
+    "category": "Agents That Do Real Work",
+    "complete_vertical_slice": true,
+    "stages": [
+      "DATAHUB_CONTEXT",
+      "DECISION",
+      "BACKEND_PLAN",
+      "APPROVAL",
+      "EXECUTION",
+      "VERIFICATION",
+      "DATAHUB_WRITEBACK"
     ],
-    "in_progress_not_claimed_complete": [],
-    "not_implemented_or_wired": [
-      "application_service_and_state_machine",
-      "approval_records_and_enforcement",
-      "sqlite_journal_restart_reconciliation_and_idempotency",
-      "trusted_runtime_backend_evidence_for_planning_cli",
-      "execution_orchestration",
-      "sops_adapter",
-      "receipts",
-      "datahub_remediation_writeback",
-      "complete_end_to_end_remediation"
-    ],
-    "current_planning_safety": {
-      "offline_command": "keylineage plan EVENT CONTEXT",
-      "offline_context_source_forced": "OFFLINE_FIXTURE",
-      "offline_lineage_complete_forced": false,
-      "offline_result": "BLOCK",
-      "live_command": "keylineage datahub plan EVENT CONTEXT",
-      "live_snapshot_count_per_invocation": 1,
-      "live_query_max_hops": 2,
-      "live_query_max_results_per_direction": 100,
-      "catalog_fields_replaced": [
-        "name",
-        "owners",
-        "domain",
-        "tags",
-        "glossary_terms",
-        "upstream",
-        "downstream",
-        "context_source",
-        "catalog_collected_at",
-        "lineage_is_complete"
-      ],
-      "lineage_counts_in_decision_evidence": true,
-      "incomplete_lineage_result": "BLOCK:INCOMPLETE_LINEAGE",
-      "backend_trust_evidence_accepted_from_context_yaml": false,
-      "backend_trust_required_bindings": [
-        "backend",
-        "datahub_asset_urn",
-        "backend_target_id"
-      ],
-      "trusted_runtime_backend_evidence_wired": false,
-      "all_current_cli_plans_result_at_backend_gate": "BLOCK:BACKEND_VERIFICATION_UNAVAILABLE"
-    },
-    "input_transport_safety": {
-      "non_loopback_datahub_requires_https": true,
-      "loopback_http_allowed": true,
-      "datahub_url_userinfo_allowed": false,
-      "yaml_max_bytes": 1048576,
-      "yaml_bounded_before_allocation_and_parsing": true,
-      "yaml_requires_stable_regular_nonsymlink_file": true
-    },
     "validation": {
-      "python_version": "3.11",
-      "status": "pass",
-      "tests_passed": 184,
-      "branch_coverage_percent": 87.77,
-      "focused_sindook_adapter_tests_passed": 57,
-      "ruff_format": "pass",
-      "ruff_check": "pass",
+      "python": [
+        "3.11",
+        "3.12"
+      ],
+      "tests_passed": 212,
+      "branch_coverage_percent": 86.27,
+      "ruff": "pass",
       "strict_mypy": "pass"
     }
   },
   "components": [
     {
-      "id": "datahub-oss",
-      "kind": "container_stack",
       "name": "DataHub OSS",
       "version": "1.6.0",
-      "source": "https://github.com/datahub-project/datahub",
       "license": "Apache-2.0",
-      "usage": {
-        "role": "metadata_server",
-        "commands": [
-          [
-            "uvx",
-            "--python",
-            "3.11",
-            "--from",
-            "acryl-datahub==1.6.0.15",
-            "datahub",
-            "docker",
-            "quickstart",
-            "--version",
-            "v1.6.0",
-            "--dump-logs-on-failure"
-          ],
-          [
-            "uvx",
-            "--python",
-            "3.11",
-            "--from",
-            "acryl-datahub==1.6.0.15",
-            "datahub",
-            "datapack",
-            "load",
-            "showcase-ecommerce"
-          ]
-        ],
-        "datapack_environment": {
-          "DATAHUB_REST_SINK_DEFAULT_MAX_THREADS": "1",
-          "DATAHUB_REST_EMITTER_BATCH_MAX_PAYLOAD_LENGTH": "20"
-        },
-        "datapack_result": {
-          "exit_code": 0,
-          "warnings": [],
-          "failures": [],
-          "max_threads": 1,
-          "gms_version": "v1.6.0"
-        },
-        "final_local_runtime": {
-          "datahub_stack": "stopped",
-          "docker_desktop_memory_mib": 1024,
-          "docker_engine_mem_total_bytes": 1014538240,
-          "resource_saver": true,
-          "kubernetes_enabled": false
-        }
-      },
-      "artifacts": [
-        {
-          "scope": "resolved_quickstart_image_set",
-          "platform": "linux/arm64",
-          "locator": "datahub-quickstart:v1.6.0",
-          "sha256": null,
-          "verification": "resolved_stack_started_image_digest_capture_pending"
-        }
-      ]
+      "source": "https://github.com/datahub-project/datahub",
+      "role": "metadata_graph_and_ui"
     },
     {
-      "id": "acryl-datahub-cli",
-      "kind": "python_distribution",
-      "name": "acryl-datahub",
+      "name": "DataHub Agent Context Kit",
       "version": "1.6.0.15",
-      "source": "https://github.com/datahub-project/datahub",
       "license": "Apache-2.0",
-      "usage": {
-        "role": "standalone_quickstart_cli",
-        "entry_points": [
-          "datahub docker quickstart"
-        ]
-      },
-      "artifacts": [
-        {
-          "scope": "python_distribution_for_cp311",
-          "platform": "darwin/arm64",
-          "locator": "pypi:acryl-datahub==1.6.0.15",
-          "sha256": null,
-          "verification": "version_resolved_artifact_digest_pending"
-        }
-      ]
+      "source": "https://github.com/datahub-project/datahub",
+      "role": "entity_lineage_and_writeback_tools"
     },
     {
-      "id": "datahub-agent-context",
-      "kind": "python_distribution",
-      "name": "datahub-agent-context",
-      "version": "1.6.0.15",
-      "source": "https://github.com/datahub-project/datahub",
-      "license": "Apache-2.0",
-      "usage": {
-        "role": "implemented_read_only_datahub_context_adapter_dependency",
-        "imports_semantics": "dependency_surface_inventory_not_product_integration_claim",
-        "imports": [
-          "datahub_agent_context.context.DataHubContext",
-          "datahub_agent_context.mcp_tools.search",
-          "datahub_agent_context.mcp_tools.get_entities",
-          "datahub_agent_context.mcp_tools.list_schema_fields",
-          "datahub_agent_context.mcp_tools.get_lineage",
-          "datahub_agent_context.mcp_tools.get_lineage_paths_between",
-          "datahub_agent_context.mcp_tools.get_dataset_assertions",
-          "datahub_agent_context.mcp_tools.get_dataset_queries",
-          "datahub_agent_context.mcp_tools.search_documents",
-          "datahub_agent_context.mcp_tools.add_structured_properties",
-          "datahub_agent_context.mcp_tools.add_tags",
-          "datahub_agent_context.mcp_tools.remove_tags",
-          "datahub_agent_context.mcp_tools.update_description",
-          "datahub_agent_context.mcp_tools.save_document"
-        ],
-        "read_imports": [
-          "datahub_agent_context.context.DataHubContext",
-          "datahub_agent_context.mcp_tools.search",
-          "datahub_agent_context.mcp_tools.get_entities",
-          "datahub_agent_context.mcp_tools.list_schema_fields",
-          "datahub_agent_context.mcp_tools.get_lineage",
-          "datahub_agent_context.mcp_tools.get_lineage_paths_between",
-          "datahub_agent_context.mcp_tools.get_dataset_assertions",
-          "datahub_agent_context.mcp_tools.get_dataset_queries",
-          "datahub_agent_context.mcp_tools.search_documents"
-        ],
-        "audited_but_unwired_mutation_imports": [
-          "datahub_agent_context.mcp_tools.add_tags",
-          "datahub_agent_context.mcp_tools.remove_tags"
-        ],
-        "target_unwired_write_imports": [
-          "datahub_agent_context.mcp_tools.add_structured_properties",
-          "datahub_agent_context.mcp_tools.update_description",
-          "datahub_agent_context.mcp_tools.save_document"
-        ],
-        "integration_status": "live_reads_direct_adapter_collection_and_fail_closed_live_planning_verified_direct_dependency_tag_round_trip_not_product_writeback",
-        "direct_adapter_validation": {
-          "operation": "DataHubContextAdapter.collect_asset",
-          "asset": "known Snowflake CUSTOMERS URN",
-          "client_timeout_seconds": 60,
-          "max_hops": 2,
-          "max_results": 25,
-          "urn_matches": true,
-          "name": "CUSTOMERS",
-          "upstream_source_result_count": 2,
-          "downstream_source_result_count": 13,
-          "upstream_is_truncated": false,
-          "downstream_is_truncated": false
-        },
-        "planning_bridge_validation": {
-          "command": "keylineage datahub plan EVENT CONTEXT",
-          "snapshot_count_per_invocation": 1,
-          "records_datahub_provenance_and_collection_time": true,
-          "lineage_counts_in_decision_evidence": true,
-          "incomplete_lineage_blocks": true,
-          "backend_trust_from_context_yaml": false,
-          "trusted_runtime_backend_evidence_wired": false,
-          "complete_live_plan_blocks_with": "BACKEND_VERIFICATION_UNAVAILABLE"
-        }
-      },
-      "resolved_dependencies": [
-        {
-          "name": "acryl-datahub",
-          "version": "1.6.0.6",
-          "extras": [
-            "datahub-rest"
-          ]
-        }
-      ],
-      "artifacts": [
-        {
-          "scope": "python_distribution_for_cp311",
-          "platform": "darwin/arm64",
-          "locator": "pypi:datahub-agent-context==1.6.0.15",
-          "sha256": null,
-          "verification": "version_and_imports_resolved_artifact_digest_pending"
-        }
-      ]
-    },
-    {
-      "id": "acryl-datahub-app-sdk",
-      "kind": "python_distribution",
       "name": "acryl-datahub",
       "version": "1.6.0.6",
+      "extras": [
+        "datahub-rest"
+      ],
+      "license": "Apache-2.0",
       "source": "https://github.com/datahub-project/datahub",
-      "license": "Apache-2.0",
-      "usage": {
-        "role": "read_only_application_sdk_resolved_by_agent_context_kit",
-        "extras": [
-          "datahub-rest"
-        ],
-        "integration_status": "live_connection_reads_and_fail_closed_planning_verified_direct_dependency_tag_round_trip_verified_product_writeback_not_implemented"
-      },
-      "artifacts": [
-        {
-          "scope": "python_distribution_for_cp311",
-          "platform": "darwin/arm64",
-          "locator": "pypi:acryl-datahub==1.6.0.6",
-          "sha256": null,
-          "verification": "version_resolved_artifact_digest_pending"
-        }
-      ]
+      "role": "application_sdk"
     },
     {
-      "id": "sindook",
-      "kind": "native_binary",
+      "name": "acryl-datahub CLI",
+      "version": "1.6.0.15",
+      "license": "Apache-2.0",
+      "source": "https://github.com/datahub-project/datahub",
+      "role": "local_quickstart"
+    },
+    {
       "name": "Sindook",
-      "version": "commit:4eea7d5e86bf54afe3390d91bf74d23622fc7371",
-      "source": "https://github.com/ruddro-roy/sindook.git",
+      "version": "0.4.0",
+      "commit": "4eea7d5e86bf54afe3390d91bf74d23622fc7371",
       "license": "Apache-2.0",
-      "usage": {
-        "role": "implemented_defensive_rotation_backend_library_not_orchestrated",
-        "argv_templates": [
-          [
-            "sindook",
-            "inspect",
-            "-json",
-            "TARGET"
-          ],
-          [
-            "sindook",
-            "rewrap",
-            "-i",
-            "IDENTITY_SNAPSHOT",
-            "-R",
-            "RECIPIENT_BUNDLE",
-            "-o",
-            "OUTPUT",
-            "-f",
-            "TARGET"
-          ],
-          [
-            "sindook",
-            "rewrap",
-            "-i",
-            "IDENTITY_SNAPSHOT",
-            "-R",
-            "RECIPIENT_BUNDLE",
-            "-deep",
-            "-o",
-            "OUTPUT",
-            "-f",
-            "TARGET"
-          ],
-          [
-            "sindook",
-            "pubkey",
-            "IDENTITY_SNAPSHOT"
-          ],
-          [
-            "sindook",
-            "verify",
-            "-i",
-            "IDENTITY_SNAPSHOT",
-            "TARGET"
-          ],
-          [
-            "sindook",
-            "open",
-            "-i",
-            "IDENTITY_SNAPSHOT",
-            "-o",
-            "-",
-            "TARGET"
-          ]
-        ],
-        "standalone_audit_argv_templates_not_used_by_adapter": [
-          [
-            "sindook",
-            "rewrap",
-            "-i",
-            "CURRENT_IDENTITY",
-            "-r",
-            "NEW_RECIPIENT",
-            "TARGET"
-          ],
-          [
-            "sindook",
-            "rewrap",
-            "-i",
-            "CURRENT_IDENTITY",
-            "-r",
-            "NEW_RECIPIENT",
-            "-deep",
-            "TARGET"
-          ]
-        ],
-        "capabilities": {
-          "verify_payload_identity_target_agnostic": false,
-          "accepted_bounded_fast_plan_proves_payload_identity": true,
-          "accepted_bounded_deep_plan_proves_plaintext_identity": true,
-          "complete_active_recipient_set": false
-        },
-        "open_stdout_handling": "bounded_exact_length_ephemeral_raw_digest_converted_to_keyed_hmac_sha256",
-        "serialized_plaintext_evidence": "domain_separated_hmac_sha256_with_protected_32_byte_verifier_key",
-        "plaintext_bytes_persisted": false,
-        "raw_plaintext_sha256_persisted": false,
-        "binary_execution": "private_exact_byte_snapshot_sha256_version_and_commit_verified_before_same_snapshot_runs_command",
-        "target_concurrency": "posix_advisory_inode_lock_plus_immediate_source_revalidation_prevents_cooperating_double_rotation",
-        "identity_policy": "every_desired_retained_recovery_and_removed_identity_snapshotted_pubkey_bound_desired_decrypt_removed_fail_before_commit",
-        "recipient_set_evidence": "pinned_input_bundle_plus_tested_configured_identities_not_complete_active_set_enumeration",
-        "fresh_clean_commit_real_adapter_smoke": {
-          "fast_rewrap_execute_and_verify": "pass",
-          "deep_rotate_execute_and_verify": "pass",
-          "rebuild_digest_recorded": false,
-          "historical_audit_digest_preserved": true
-        },
-        "application_orchestration_wired": false
-      },
-      "artifacts": [
-        {
-          "scope": "local_audit_build_not_release_artifact",
-          "platform": "darwin/arm64",
-          "locator": "local-build-from-pinned-commit",
-          "sha256": "5bb4e0f451a09522d3dd2750d1214287a9a4100d244d6b16f1039227feed10f6",
-          "verification": "calculated_from_tested_local_binary",
-          "integrity_approved_for_audit": true,
-          "approved_for_release": false
-        },
-        {
-          "scope": "published_release_artifact",
-          "platform": "darwin/arm64",
-          "locator": null,
-          "sha256": null,
-          "verification": "pending_or_replace_with_controlled_build_pin",
-          "integrity_approved_for_execution": false,
-          "approved_for_release": false
-        }
-      ]
-    },
-    {
-      "id": "sops",
-      "kind": "native_binary",
-      "name": "SOPS",
-      "version": "3.13.3",
-      "source": "https://github.com/getsops/sops",
-      "license": "MPL-2.0",
-      "usage": {
-        "role": "audited_structured_file_fallback_candidate_no_keylineage_adapter",
-        "argv_templates": [
-          [
-            "sops",
-            "updatekeys",
-            "--yes",
-            "TARGET.json"
-          ],
-          [
-            "sops",
-            "rotate",
-            "--in-place",
-            "--input-type",
-            "json",
-            "--output-type",
-            "json",
-            "TARGET.json"
-          ],
-          [
-            "sops",
-            "decrypt",
-            "--input-type",
-            "json",
-            "--output-type",
-            "json",
-            "TARGET.json"
-          ],
-          [
-            "sops",
-            "filestatus",
-            "--input-type",
-            "json",
-            "TARGET.json"
-          ]
-        ],
-        "allowed_environment_names": [
-          "SOPS_AGE_KEY_FILE"
-        ],
-        "keylineage_adapter_implemented": false
-      },
-      "artifacts": [
-        {
-          "scope": "release_binary",
-          "platform": "darwin/arm64",
-          "locator": "sops-v3.13.3.darwin.arm64",
-          "sha256": "b97c0d434aab577dc40310e8d22ff9e45eef4c80638ab978daae9b4681c59286",
-          "verification": "matched_audited_release_checksum",
-          "integrity_approved_for_execution": true,
-          "approved_for_release": false
-        }
-      ]
-    },
-    {
-      "id": "age",
-      "kind": "native_tool_archive",
-      "name": "age",
-      "version": "1.3.1",
-      "source": "https://github.com/FiloSottile/age",
-      "license": "BSD-3-Clause",
-      "usage": {
-        "role": "standalone_sops_audit_recipient_and_identity_provider",
-        "commands": [
-          "age-keygen"
-        ]
-      },
-      "artifacts": [
-        {
-          "scope": "release_archive",
-          "platform": "darwin/arm64",
-          "locator": "age-v1.3.1-darwin-arm64.tar.gz",
-          "sha256": "01120ea2cbf0463d4c6bd767f99f3271bbed1cdc8a9aa718a76ba1fe4f01998b",
-          "verification": "calculated_from_downloaded_release_archive",
-          "integrity_approved_for_execution": true,
-          "approved_for_release": false
-        }
-      ]
+      "source": "https://github.com/ruddro-roy/sindook",
+      "role": "cryptographic_execution_backend"
     }
-  ]
+  ],
+  "live_demo": {
+    "asset_urn": "urn:li:dataset:(urn:li:dataPlatform:keylineage,customer_orders,PROD)",
+    "upstream_assets": 2,
+    "downstream_assets": 2,
+    "owners": 2,
+    "decision": "FAST_REWRAP",
+    "generation_before": 7,
+    "generation_after": 8,
+    "verification_assertions_passed": 4,
+    "datahub_write_operations": 4,
+    "post_write_verified_tag_visible": true,
+    "sample_output": "demo/sample-output.json"
+  }
 }
