@@ -1,167 +1,222 @@
-# KeyLineage
+# Rehearsal
 
-### Know the blast radius. Rotate the right layer. Prove the result.
+### Ship the compatibility layer only after its rollback has actually run.
 
-DataHub-native agent that plans, executes, and verifies lineage-aware cryptographic key remediation.
+Rehearsal is a DataHub-native compiler for proposed column renames. It turns
+catalog evidence into an owner-gated, additive compatibility view and a
+reviewable proof packet. It does not alter, rename, or drop the governed source
+table.
 
-## The product
+The project targets the DataHub hackathon's **Metadata-Aware Code Generation &
+Development** category.
 
-KeyLineage turns events such as employee offboarding, recipient changes, and
-key compromise into a complete remediation loop. It uses DataHub to discover
-the affected asset, measure its dependency blast radius, identify accountable
-owners, choose the correct cryptographic layer, and preserve the result for the
-next human or agent.
+## What the working slice does
 
-The commercial wedge is incident response for data-platform and security
-teams: reduce time spent reconstructing impact, avoid unnecessary full data
-rotation, and make every completed change visible in the organization’s data
-context graph.
+The included request proposes `customer_id` to `account_id` for
+`analytics.customer_orders`. Rehearsal:
 
-## Build with DataHub: Agents That Do Real Work
+1. reads schema, ownership, governance, column-scoped lineage, assertions, and
+   query examples through DataHub Agent Context Kit;
+2. blocks incomplete or unsafe context and calculates deterministic risk;
+3. compiles a uniquely named compatibility view that retains every source
+   column and adds `customer_id AS account_id`;
+4. freezes the request, context, policy result, and seven artifact hashes into
+   a packet digest;
+5. pauses before verification when owner approval is required;
+6. refreshes the context, replays available DataHub queries in an isolated
+   semantic rehearsal, inserts a new source row, and proves the live view sees
+   it;
+7. executes rollback by removing only the compatibility view and confirms the
+   source relation and rows remain; and
+8. in live mode, writes the exact Decision proof to DataHub, confirms it in a
+   fresh session, applies the verified tag, and confirms both objects again.
 
-KeyLineage is being built for the
-[Build with DataHub Agent Hackathon](https://datahub.devpost.com/) in the
-**Agents That Do Real Work** category.
+The output contains seven review artifacts plus `proof.json`:
 
-The submission path is deliberately narrow:
+```text
+01-expand.sql
+02-consumer-migration.md
+03-contract-gate.md
+model.sql
+pull-request.md
+rollback.sql
+schema.yml
+proof.json
+```
 
-1. Read a real asset, ownership, tags, domain, and lineage through DataHub’s
-   Agent Context Kit.
-2. Calculate the affected upstream and downstream graph.
-3. Select `FAST_REWRAP`, `DEEP_ROTATE`, or `BLOCK` with deterministic policy.
-4. Freeze a reviewable plan and request explicit approval.
-5. Execute one real cryptographic change through a backend adapter.
-6. Verify the new controlled copy.
-7. Write the state, result, and remediation document back to DataHub.
+`03-contract-gate.md` is deliberately non-executable. It lists the writer,
+constraint, index, consumer, workload, and data-preserving rollback evidence a
+separate destructive change would need. Rehearsal never emits destructive
+contract SQL.
 
-DataHub is not a decorative lookup. Removing it removes asset discovery,
-lineage scope, ownership, governance context, and the durable result future
-agents inherit.
+## Three evidence modes
 
-## Three-minute judge story
+| Mode | Evidence source | Catalog writes | Intended use |
+|---|---|---|---|
+| Packaged fixture | Versioned synthetic JSON inside the Python package | None | Reproducible evaluation and tests |
+| Live | The configured DataHub instance through Agent Context Kit | After approval only | Actual catalog integration |
+| Captured replay | A previously generated proof and artifacts in `ui/public` | None | Static GitHub Pages review |
 
-The primary demonstration starts with a routine employee offboarding event for
-a sensitive customer export.
+The fixture is synthetic and must not be presented as a live DataHub read. The
+bundled DataHub loader also creates synthetic entities, but the subsequent live
+run really reads and writes the running DataHub instance. Live mode never falls
+back to fixture evidence.
 
-- DataHub reveals the asset owner and its upstream and downstream consumers.
-- KeyLineage chooses a fast recipient rewrap because the data key remains
-  trusted.
-- The approved action runs and is verified.
-- DataHub visibly changes to show the new cryptographic state and remediation
-  evidence.
+If live DataHub supplies no query examples, the proof says so and records a
+structural compatibility probe instead. It does not claim that real consumer
+queries were replayed.
 
-The counterexample uses the same asset but reports suspected data-key
-compromise. KeyLineage refuses the cheap path and requires a deep rotation.
-That contrast is the product’s core idea: lineage determines scope, while the
-incident evidence determines which cryptographic layer must change.
+## Requirements
 
-## Current build
+- Python 3.11 or 3.12
+- [`uv`](https://docs.astral.sh/uv/) 0.11 or newer
+- Node.js `^20.19.0` or `>=22.12.0`, plus npm, for the interface
+- Docker only for the local live DataHub path
 
-| Capability | Status |
-|---|---|
-| Typed events, asset context, decisions, and evidence | Complete |
-| Deterministic fast, deep, and block policy | Complete |
-| Agent Context Kit entity and lineage reads | Complete and live-tested |
-| DataHub-to-policy bridge and live planning CLI | Complete |
-| Sindook fast and deep backend adapter | Complete and integration-tested |
-| Application read-action-verify-writeback service | Complete and live-tested |
-| Reproducible DataHub demo overlay | Complete and replay-safe |
-| Judge CLI, timeline, sample output, and evaluation guide | Complete |
-| Hosted judge interface | Planned after the working submission core |
-| Public video and Devpost submission | Required before August 10, 2026 at 5:00 PM EDT |
+CI uses Python 3.11 and 3.12, Node.js 24, and the committed lockfiles.
 
-The complete local run reads two upstream assets, two downstream assets, and
-two owners; pauses for approval; advances key generation 7 to 8; passes four
-verification assertions; performs four Agent Context mutations; and confirms
-the verified tag through a fresh DataHub read. See the captured
-[`demo/sample-output.json`](demo/sample-output.json).
-
-## Quick start
-
-Requirements: Docker, Python 3.11 or 3.12,
-[uv](https://docs.astral.sh/uv/), and Go 1.26 or newer.
+## Quick evaluation
 
 ```bash
 git clone https://github.com/ruddro-roy/keylineage.git
 cd keylineage
-uv sync --locked --all-extras --group dev
-uv run keylineage doctor
+make install
+make release-check
 ```
 
-Start DataHub OSS, load the synthetic graph, and create the local encrypted
-fixture:
+`make release-check` runs formatting and lint checks, strict mypy, the test and
+coverage gate, Python distribution builds, a packaged-fixture smoke run, and
+the production React build. It does not start Docker.
+
+To regenerate the repository fixture packet:
+
+```bash
+make demo
+```
+
+Open `examples/customer-id-rename/proof.json`. Fixture completion proves the
+packaged deterministic logic ran against the declared synthetic context. Its
+`datahub_writeback.operations` remains empty and
+`fresh_read_verified` remains false.
+
+## Run the real local client
+
+For a local client run backed by the packaged deterministic fixture:
+
+```bash
+make client-fixture
+```
+
+Open <http://127.0.0.1:8787>, click **Run rehearsal**, inspect the frozen packet,
+then click **Approve frozen packet**. The activity ledger is populated by actual
+service boundaries. The fixture client does not contact or mutate DataHub.
+
+For frontend development, use two terminals:
+
+```bash
+# terminal 1
+make api-fixture
+
+# terminal 2
+make ui-dev
+```
+
+Open <http://127.0.0.1:5173>. Vite proxies `/api` to the loopback API on port
+8787.
+
+## Run against live DataHub
+
+Start and populate the pinned local DataHub OSS environment:
 
 ```bash
 make datahub-up
 make datahub-demo
-make demo-plan
+make client-live
 ```
 
-`make demo-plan` returns `AWAITING_APPROVAL` without changing the backend or
-DataHub. Execute the same frozen plan explicitly:
+Open <http://127.0.0.1:8787>. The first click reads live catalog context and
+stops at `PLANNED` for this high-risk fixture graph. Approval unlocks context
+refresh, executable semantic verification, Decision write-back, and the
+verified tag.
+
+For an existing DataHub deployment, set `DATAHUB_SERVER` and, when required,
+`DATAHUB_TOKEN` in an untracked environment before `make client-live`. Remote
+DataHub connections require HTTPS.
+
+The CLI path remains available:
 
 ```bash
-make demo-run
+uv run rehearsal compile demo/rehearsal/change-request.yaml \
+  --output rehearsal-output \
+  --no-write-back
 ```
 
-The result must end with `COMPLETED`, four passing verification assertions,
-four DataHub write operations, and `re_read_verified_tag: true`. See
-[`JUDGES.md`](JUDGES.md) for the shortest evaluation and video path.
+Without `--approve`, a high-risk run exits at `PLANNED` and performs no
+verification or write-back. `make live-demo` is a maintainer smoke command for
+the synthetic local graph: it supplies that graph's declared owner URN and
+enables write-back.
 
-The fixture-only policy command remains useful for inspecting block behavior:
+Stop the local DataHub environment with:
 
 ```bash
-uv run keylineage plan \
-  demo/events/offboarding.yaml \
-  demo/context/customer-orders.yaml
+make datahub-down
 ```
 
-## What DataHub changes
-
-| DataHub context | KeyLineage use |
-|---|---|
-| Asset identity and name | Select the controlled object and explain its role |
-| Upstream and downstream lineage | Calculate remediation scope and blast radius |
-| Owners and domain | Route approval and accountability |
-| Tags and glossary terms | Apply sensitivity and governance context |
-| Tags, structured properties, descriptions, and Documents | Return durable remediation knowledge to the graph |
-
-The pinned integration uses DataHub OSS `1.6.0`,
-`datahub-agent-context==1.6.0.15`, and
-`acryl-datahub[datahub-rest]==1.6.0.6`.
-
-## Decision semantics
-
-| Mode | Meaning |
-|---|---|
-| `FAST_REWRAP` | Keep the trusted data key and update the recipient layer |
-| `DEEP_ROTATE` | Generate a fresh data key and ciphertext |
-| `BLOCK` | Stop because the available context or capability cannot support the requested action |
-
-The policy is deterministic. An LLM may help normalize an incident or explain
-a result, but it cannot choose a weaker mode, approve a plan, or execute a
-change.
-
-## Repository quality
+## Static judge interface
 
 ```bash
-make check
-uv build
+make ui-preview
 ```
 
-The Python 3.11 gate passes 212 tests at 86.27 percent branch coverage, Ruff,
-and strict mypy. The full suite also passes on Python 3.12. GitHub Actions runs
-both versions and builds the source and wheel distributions.
+Open <http://127.0.0.1:4173>. This serves captured evidence only. The GitHub
+Pages workflow publishes the same static mode, so its controls inspect captured
+proof and cannot execute a new run or mutate DataHub.
 
-For implementation boundaries, see [ARCHITECTURE.md](ARCHITECTURE.md). For
-project-origin and dependency disclosure, see [DISCLOSURE.md](DISCLOSURE.md).
+## Approval and authentication boundary
 
-## Project origin
+The local client accepts an owner URN from the frozen proof and verifies that it
+belongs to the DataHub owner set. This is an authorization consistency check,
+not human authentication. The bundled server intentionally binds only to
+loopback.
 
-KeyLineage is a new repository created during the competition period. DataHub,
-Agent Context Kit, Sindook, SOPS, and other dependencies remain separately
-licensed upstream projects. No pre-existing application is presented as new
-KeyLineage work.
+A remote deployment must sit behind organizational SSO, map the authenticated
+subject to a DataHub owner URN, and add durable run storage and deployment-grade
+authorization. Do not expose the bundled local API directly to a network.
+
+## Safety boundaries
+
+Rehearsal blocks when:
+
+- the request is not a Postgres column rename;
+- the DataHub dataset URN and repository relation do not match;
+- a catalog-derived identifier is unsafe;
+- the source field is absent or the target already exists;
+- ownership, schema, or lineage evidence is incomplete;
+- a baseline assertion is failing;
+- the claimed approver is not in the frozen DataHub owner set;
+- context or packet digest changes after planning;
+- generated SQL references an unexpected relation or is destructive;
+- available DataHub query replay, structural fallback, live-view write check,
+  artifact hashes, or view rollback fails.
+
+SQLite provides a bounded semantic rehearsal, not proof about a production
+warehouse. Rehearsal intentionally stops before a destructive contract change.
+It does not prove writer migration, warehouse constraints, index behavior,
+production workload performance, or data-preserving rollback after target-only
+writes.
+
+## Product direction
+
+Impact tools usually stop at a blast-radius report, while generic generators
+emit code without catalog-bound proof. Rehearsal's product wedge is the
+reviewable unit between them: an additive compatibility packet, frozen owner
+gate, executable evidence, and DataHub write-back. A future commercial surface
+can sell this as a required GitHub check for every governed schema change,
+with policy packs and audit retention for platform teams. That hosted
+integration is not included in this open-source release.
+
+See [JUDGES.md](JUDGES.md), [ARCHITECTURE.md](ARCHITECTURE.md),
+[SECURITY.md](SECURITY.md), and [DISCLOSURE.md](DISCLOSURE.md).
 
 ## License
 

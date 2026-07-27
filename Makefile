@@ -1,17 +1,19 @@
 SHELL := /bin/sh
 .DEFAULT_GOAL := check
 
-export COMPOSE_PROJECT_NAME ?= keylineage
+export COMPOSE_PROJECT_NAME ?= rehearsal
 
 UV ?= uv
 PYTHON_VERSION ?= 3.11
 DATAHUB_CLI_VERSION ?= 1.6.0.15
 DATAHUB_OSS_VERSION ?= v1.6.0
+UI_DIST := ui/dist
+PACKAGE_UI_DIST := src/rehearsal/ui_dist
 
-.PHONY: check datahub-demo datahub-down datahub-up demo-plan demo-run demo-setup format install lint test typecheck
+.PHONY: api-fixture api-live build check client-fixture client-live datahub-demo datahub-down datahub-up demo format install lint live-demo package-ui release-check smoke test typecheck ui-build ui-dev ui-install ui-preview
 
 install:
-	$(UV) sync --all-extras --group dev
+	$(UV) sync --locked --extra api --extra datahub --group dev
 
 format:
 	$(UV) run ruff format .
@@ -25,21 +27,59 @@ typecheck:
 	$(UV) run mypy src
 
 test:
-	$(UV) run pytest --cov=keylineage --cov-report=term-missing
+	$(UV) run pytest --cov=rehearsal --cov-report=term-missing
 
-check: lint typecheck test
+build: package-ui
+	$(UV) build
 
-demo-setup:
-	$(UV) run python scripts/setup_demo.py
+check: lint typecheck test build
 
-demo-plan: demo-setup
-	$(UV) run keylineage demo offboarding
+smoke:
+	$(UV) run rehearsal demo --output /tmp/rehearsal-packet
 
-demo-run:
-	$(UV) run keylineage demo offboarding --approve
+release-check: check smoke
+
+demo:
+	$(UV) run rehearsal demo --output examples/customer-id-rename
+
+live-demo:
+	$(UV) run rehearsal compile demo/rehearsal/change-request.yaml \
+		--output examples/customer-id-rename-live \
+		--approve urn:li:corpuser:customer-data-owner \
+		--write-back
+
+api-fixture:
+	$(UV) run rehearsal serve --mode fixture
+
+api-live:
+	$(UV) run rehearsal serve --mode live
+
+client-fixture: package-ui
+	$(UV) run rehearsal serve --mode fixture
+
+client-live: package-ui
+	$(UV) run rehearsal serve --mode live
+
+ui-install:
+	cd ui && npm ci
+
+ui-build: ui-install
+	cd ui && npm run build
+
+package-ui: ui-build
+	rm -rf $(PACKAGE_UI_DIST)
+	mkdir -p $(PACKAGE_UI_DIST)
+	cp -R $(UI_DIST)/. $(PACKAGE_UI_DIST)/
+	test -f $(PACKAGE_UI_DIST)/index.html
+
+ui-dev: ui-install
+	cd ui && npm run dev -- --strictPort
+
+ui-preview: ui-build
+	cd ui && npm run preview -- --strictPort
 
 datahub-demo:
-	$(UV) run python scripts/load_datahub_demo.py
+	$(UV) run python scripts/load_rehearsal_demo.py
 
 datahub-up:
 	$(UV) tool run --python $(PYTHON_VERSION) \

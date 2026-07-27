@@ -3,25 +3,25 @@ requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
-name = "keylineage"
-version = "0.1.0.dev0"
-description = "DataHub-native agent that plans, executes, and verifies lineage-aware cryptographic key remediation."
+name = "rehearsal-data"
+version = "1.0.0"
+description = "DataHub-native compiler for owner-gated additive compatibility views and executed rollback evidence."
 readme = "README.md"
 requires-python = ">=3.11,<3.13"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
 authors = [{ name = "Ruddro Roy" }]
 keywords = [
-  "cryptography",
+  "data-contracts",
   "data-governance",
   "data-lineage",
   "datahub",
-  "incident-response",
-  "key-rotation",
-  "security-automation",
+  "dbt",
+  "schema-migration",
+  "sql",
 ]
 classifiers = [
-  "Development Status :: 2 - Pre-Alpha",
+  "Development Status :: 4 - Beta",
   "Environment :: Console",
   "Intended Audience :: Developers",
   "Intended Audience :: Information Technology",
@@ -31,11 +31,12 @@ classifiers = [
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
-  "Topic :: Security :: Cryptography",
+  "Topic :: Database",
 ]
 dependencies = [
   "pydantic>=2.12,<3",
   "pyyaml>=6.0.2,<7",
+  "sqlglot>=27.20,<29",
   "typer>=0.16,<1",
 ]
 
@@ -50,11 +51,12 @@ datahub = [
 ]
 
 [project.scripts]
-keylineage = "keylineage.cli:app"
+rehearsal = "rehearsal.cli:app"
 
 [dependency-groups]
 dev = [
   "hypothesis>=6.138,<7",
+  "httpx>=0.28,<1",
   "mypy>=1.17,<2",
   "pytest>=8.4,<10",
   "pytest-cov>=6.2,<8",
@@ -62,10 +64,12 @@ dev = [
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/keylineage"]
+packages = ["src/rehearsal"]
+artifacts = ["/src/rehearsal/ui_dist/**"]
 
 [tool.hatch.build.targets.sdist]
 exclude = ["/.hypothesis"]
+artifacts = ["/src/rehearsal/ui_dist/**"]
 
 [tool.mypy]
 python_version = "3.11"
@@ -84,7 +88,7 @@ addopts = [
   "--strict-markers",
   "-ra",
 ]
-testpaths = ["tests"]
+testpaths = ["tests/rehearsal"]
 markers = [
   "integration: exercises a real external tool or service",
 ]
@@ -111,7 +115,7 @@ select = [
 
 [tool.coverage.run]
 branch = true
-source = ["keylineage"]
+source = ["rehearsal"]
 
 [tool.coverage.report]
 fail_under = 85

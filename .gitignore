@@ -18,6 +18,11 @@ dist/
 htmlcov/
 coverage.xml
 .coverage
+node_modules/
+ui/dist/
+src/rehearsal/ui_dist/
+ui/.qa-*.png
+ui/*.tsbuildinfo
 
 # Local service and test state
 *.db
@@ -25,11 +30,8 @@ coverage.xml
 *.db-wal
 *.log
 
-# KeyLineage runtime state and cryptographic material
+# Rehearsal local run output
+rehearsal-runs/
+
+# Legacy local state can contain private key material
 .keylineage/
-demo/fixtures/encrypted/
-demo/fixtures/identities/
-demo/fixtures/plaintext/
-*.agekey
-*.pem
-*.key

@@ -1,0 +1,219 @@
+{
+  "approval": {
+    "approved_at": "2026-07-27T08:27:01.467424Z",
+    "approved_by": "urn:li:corpuser:customer-data-owner",
+    "approved_context_digest": "sha256:6135feca62b53ae22b3a934fc43f4ed1cb6b3eebdf6b745bcab4d7fa543bd98e",
+    "approved_packet_digest": "sha256:5c052d840ceb76371e196acbf613ce315106cb03299576e748a8a624e5d1a22c"
+  },
+  "artifacts": [
+    {
+      "bytes_written": 444,
+      "relative_path": "01-expand.sql",
+      "sha256": "sha256:9a89482bdecfc45f3b7bcceec39ad4ab2b9acea7b906308db9d8f7f39dcba2f4"
+    },
+    {
+      "bytes_written": 1073,
+      "relative_path": "02-consumer-migration.md",
+      "sha256": "sha256:8d029e417c568285be68fccd61bf3ac64fc6c7f521824d7d0c3538dd12c4c703"
+    },
+    {
+      "bytes_written": 1426,
+      "relative_path": "03-contract-gate.md",
+      "sha256": "sha256:5b97de5d21db8f5efa9ec35edf80f398698760992319264e80c5fa044bbb8cab"
+    },
+    {
+      "bytes_written": 362,
+      "relative_path": "model.sql",
+      "sha256": "sha256:1cd21e5634b9d6c4a5fc631537242bbae70596a43de5280204ed0813f95554f6"
+    },
+    {
+      "bytes_written": 1344,
+      "relative_path": "pull-request.md",
+      "sha256": "sha256:4ea600799817e7a84d8747e33acc6c4a53c92b580d0c77d6faf8d8f58514e6cc"
+    },
+    {
+      "bytes_written": 290,
+      "relative_path": "rollback.sql",
+      "sha256": "sha256:de9e4fdd45f1c51d3c48786fe4ced069aff8fc618132411ce6eb4f2dc5d530d3"
+    },
+    {
+      "bytes_written": 488,
+      "relative_path": "schema.yml",
+      "sha256": "sha256:69e0394f90c650ed208cfbefb30e47821f9f801503ebc9b705bd7a7f7af3c02e"
+    }
+  ],
+  "context_digest": "sha256:6135feca62b53ae22b3a934fc43f4ed1cb6b3eebdf6b745bcab4d7fa543bd98e",
+  "datahub_context": {
+    "assertions": [
+      {
+        "assertion_type": "FIELD",
+        "column": "customer_id",
+        "status": "PASSING",
+        "urn": "urn:li:assertion:customer-orders-customer-id-not-null"
+      }
+    ],
+    "asset_name": "analytics.customer_orders",
+    "asset_urn": "urn:li:dataset:(urn:li:dataPlatform:postgres,analytics.customer_orders,PROD)",
+    "collected_at": "2026-07-27T00:00:00Z",
+    "domain": "Customer Operations",
+    "downstream": [
+      {
+        "degree": 1,
+        "entity_type": "DATASET",
+        "impacted_columns": [
+          "customer_id"
+        ],
+        "name": "customer_lifetime_value",
+        "platform": "dbt",
+        "urn": "urn:li:dataset:(urn:li:dataPlatform:dbt,analytics.customer_lifetime_value,PROD)"
+      },
+      {
+        "degree": 2,
+        "entity_type": "DASHBOARD",
+        "impacted_columns": [
+          "customer_id"
+        ],
+        "name": "Customer 360",
+        "platform": "Looker",
+        "urn": "urn:li:dashboard:(looker,customer_360)"
+      },
+      {
+        "degree": 2,
+        "entity_type": "DATASET",
+        "impacted_columns": [
+          "entity_id"
+        ],
+        "name": "customer_features",
+        "platform": "Feast",
+        "urn": "urn:li:dataset:(urn:li:dataPlatform:feast,customer_features,PROD)"
+      }
+    ],
+    "glossary_terms": [
+      "Customer Identifier"
+    ],
+    "lineage_complete": true,
+    "owners": [
+      {
+        "owner_type": "DATAOWNER",
+        "urn": "urn:li:corpuser:customer-data-owner"
+      }
+    ],
+    "platform": "Postgres",
+    "query_examples": [
+      {
+        "source": "SYSTEM",
+        "statement": "SELECT customer_id, SUM(order_total) FROM analytics.customer_orders GROUP BY customer_id"
+      }
+    ],
+    "schema_fields": [
+      {
+        "description": "Stable identifier used by customer-facing consumers.",
+        "field_path": "customer_id",
+        "glossary_terms": [
+          "Customer Identifier"
+        ],
+        "is_key": true,
+        "native_type": "varchar",
+        "nullable": false,
+        "tags": [
+          "PII"
+        ]
+      },
+      {
+        "description": "Order amount.",
+        "field_path": "order_total",
+        "glossary_terms": [],
+        "is_key": false,
+        "native_type": "numeric",
+        "nullable": false,
+        "tags": []
+      },
+      {
+        "description": "Order creation time.",
+        "field_path": "created_at",
+        "glossary_terms": [],
+        "is_key": false,
+        "native_type": "timestamp",
+        "nullable": false,
+        "tags": []
+      }
+    ],
+    "snapshot_digest": "sha256:6135feca62b53ae22b3a934fc43f4ed1cb6b3eebdf6b745bcab4d7fa543bd98e",
+    "source_field": {
+      "description": "Stable identifier used by customer-facing consumers.",
+      "field_path": "customer_id",
+      "glossary_terms": [
+        "Customer Identifier"
+      ],
+      "is_key": true,
+      "native_type": "varchar",
+      "nullable": false,
+      "tags": [
+        "PII"
+      ]
+    },
+    "tags": [
+      "PII",
+      "Tier-0"
+    ]
+  },
+  "datahub_writeback": {
+    "document_urn": null,
+    "fresh_read_verified": false,
+    "operations": []
+  },
+  "decision": {
+    "approval_required": true,
+    "blockers": [],
+    "mode": "EXPAND_CONTRACT",
+    "reasons": [
+      "Source column is marked as a key",
+      "DataHub governance marks the change as sensitive",
+      "DataHub domain or governance marks the asset as critical",
+      "Column lineage identifies 3 downstream consumers",
+      "Known queries reference the source column"
+    ],
+    "risk": "HIGH",
+    "score": 99
+  },
+  "packet_digest": "sha256:5c052d840ceb76371e196acbf613ce315106cb03299576e748a8a624e5d1a22c",
+  "request": {
+    "asset_urn": "urn:li:dataset:(urn:li:dataPlatform:postgres,analytics.customer_orders,PROD)",
+    "change_id": "customer-id-to-account-id",
+    "kind": "RENAME_COLUMN",
+    "reason": "Align the shared orders model with the account domain contract.",
+    "repository_model": "customer_orders",
+    "requested_by": "urn:li:corpuser:analytics-engineer",
+    "source_column": "customer_id",
+    "sql_dialect": "postgres",
+    "target_column": "account_id",
+    "target_type": null
+  },
+  "retry_count": 0,
+  "schema_version": "rehearsal-proof/v1",
+  "status": "COMPLETED",
+  "validator_versions": {
+    "rehearsal_proof_schema": "v1",
+    "sqlglot": "28.10.1",
+    "sqlite": "3.53.1"
+  },
+  "verification": {
+    "actual_datahub_queries_replayed": 1,
+    "artifact_hashes_match": true,
+    "compatibility_view": "analytics.customer_orders__rehearsal_account_id_9a884383",
+    "context_digest_bound": true,
+    "contract_executed": false,
+    "contract_gate_present": true,
+    "destructive_sql_absent": true,
+    "new_consumer_passed": true,
+    "new_write_visible": true,
+    "old_consumer_passed": true,
+    "passed": true,
+    "rollback_restored": true,
+    "source_column_retained": true,
+    "sql_parsed": true,
+    "structural_probe_passed": false,
+    "structural_probe_used": false,
+    "target_alias_created": true
+  }
+}

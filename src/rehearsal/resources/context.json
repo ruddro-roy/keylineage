@@ -1,0 +1,94 @@
+{
+  "asset_urn": "urn:li:dataset:(urn:li:dataPlatform:postgres,analytics.customer_orders,PROD)",
+  "asset_name": "analytics.customer_orders",
+  "platform": "Postgres",
+  "owners": [
+    {
+      "urn": "urn:li:corpuser:customer-data-owner",
+      "owner_type": "DATAOWNER"
+    }
+  ],
+  "domain": "Customer Operations",
+  "tags": ["PII", "Tier-0"],
+  "glossary_terms": ["Customer Identifier"],
+  "schema_fields": [
+    {
+      "field_path": "customer_id",
+      "native_type": "varchar",
+      "nullable": false,
+      "description": "Stable identifier used by customer-facing consumers.",
+      "is_key": true,
+      "tags": ["PII"],
+      "glossary_terms": ["Customer Identifier"]
+    },
+    {
+      "field_path": "order_total",
+      "native_type": "numeric",
+      "nullable": false,
+      "description": "Order amount.",
+      "is_key": false,
+      "tags": [],
+      "glossary_terms": []
+    },
+    {
+      "field_path": "created_at",
+      "native_type": "timestamp",
+      "nullable": false,
+      "description": "Order creation time.",
+      "is_key": false,
+      "tags": [],
+      "glossary_terms": []
+    }
+  ],
+  "source_field": {
+    "field_path": "customer_id",
+    "native_type": "varchar",
+    "nullable": false,
+    "description": "Stable identifier used by customer-facing consumers.",
+    "is_key": true,
+    "tags": ["PII"],
+    "glossary_terms": ["Customer Identifier"]
+  },
+  "downstream": [
+    {
+      "urn": "urn:li:dataset:(urn:li:dataPlatform:dbt,analytics.customer_lifetime_value,PROD)",
+      "name": "customer_lifetime_value",
+      "entity_type": "DATASET",
+      "platform": "dbt",
+      "degree": 1,
+      "impacted_columns": ["customer_id"]
+    },
+    {
+      "urn": "urn:li:dashboard:(looker,customer_360)",
+      "name": "Customer 360",
+      "entity_type": "DASHBOARD",
+      "platform": "Looker",
+      "degree": 2,
+      "impacted_columns": ["customer_id"]
+    },
+    {
+      "urn": "urn:li:dataset:(urn:li:dataPlatform:feast,customer_features,PROD)",
+      "name": "customer_features",
+      "entity_type": "DATASET",
+      "platform": "Feast",
+      "degree": 2,
+      "impacted_columns": ["entity_id"]
+    }
+  ],
+  "assertions": [
+    {
+      "urn": "urn:li:assertion:customer-orders-customer-id-not-null",
+      "assertion_type": "FIELD",
+      "status": "PASSING",
+      "column": "customer_id"
+    }
+  ],
+  "query_examples": [
+    {
+      "source": "SYSTEM",
+      "statement": "SELECT customer_id, SUM(order_total) FROM analytics.customer_orders GROUP BY customer_id"
+    }
+  ],
+  "lineage_complete": true,
+  "collected_at": "2026-07-27T00:00:00Z"
+}

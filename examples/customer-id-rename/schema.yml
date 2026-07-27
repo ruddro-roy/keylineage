@@ -1,0 +1,14 @@
+version: 2
+models:
+- name: customer_orders__rehearsal_account_id_9a884383
+  description: Additive compatibility view for customer_id -> account_id; source analytics.customer_orders;
+    DataHub context sha256:6135feca62b53ae22b3a934fc43f4ed1cb6b3eebdf6b745bcab4d7fa543bd98e
+  columns:
+  - name: customer_id
+    description: Deprecated compatibility column.
+    data_tests:
+    - not_null
+  - name: account_id
+    description: Additive alias of customer_id.
+    data_tests:
+    - not_null

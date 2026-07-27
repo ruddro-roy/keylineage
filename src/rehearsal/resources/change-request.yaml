@@ -1,0 +1,9 @@
+change_id: customer-id-to-account-id
+asset_urn: urn:li:dataset:(urn:li:dataPlatform:postgres,analytics.customer_orders,PROD)
+kind: RENAME_COLUMN
+source_column: customer_id
+target_column: account_id
+requested_by: urn:li:corpuser:analytics-engineer
+reason: Align the shared orders model with the account domain contract.
+repository_model: customer_orders
+sql_dialect: postgres
