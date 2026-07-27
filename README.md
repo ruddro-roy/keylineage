@@ -78,8 +78,8 @@ CI uses Python 3.11 and 3.12, Node.js 24, and the committed lockfiles.
 ## Quick evaluation
 
 ```bash
-git clone https://github.com/ruddro-roy/keylineage.git
-cd keylineage
+git clone https://github.com/ruddro-roy/rehearsal-datahub.git
+cd rehearsal-datahub
 make install
 make release-check
 ```
