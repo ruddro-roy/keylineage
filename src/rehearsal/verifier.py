@@ -6,6 +6,7 @@ import hashlib
 import sqlite3
 import time
 from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
 
 import sqlglot
 from sqlglot import exp
@@ -79,6 +80,14 @@ _MAX_QUERY_ROWS = 1_000
 _MAX_QUERY_CELL_BYTES = 64 * 1024
 _SQLITE_MAX_VALUE_BYTES = 2 * _MAX_QUERY_CELL_BYTES
 _QUERY_FETCH_BATCH_SIZE = 100
+_SQLITE_DATETIME_INTERVAL_UNITS = {
+    "day",
+    "hour",
+    "minute",
+    "month",
+    "second",
+    "year",
+}
 
 
 def verify_packet(
@@ -432,8 +441,10 @@ def _replay_datahub_queries(
                 request.source_column,
                 request.target_column,
             )
-            original_sql = query.sql(dialect="sqlite")
-            rewritten_sql = rewritten.sql(dialect="sqlite")
+            sqlite_query = _normalize_sqlite_literal_intervals(query)
+            sqlite_rewritten = _normalize_sqlite_literal_intervals(rewritten)
+            original_sql = sqlite_query.sql(dialect="sqlite")
+            rewritten_sql = sqlite_rewritten.sql(dialect="sqlite")
             _require_query_size(original_sql, "normalized DataHub query")
             _require_query_size(rewritten_sql, "rewritten DataHub query")
             _compare_bounded_query_results(
@@ -451,6 +462,44 @@ def _replay_datahub_queries(
     return _QueryReplay(
         count=len(context.query_examples), old_passed=True, new_passed=True
     )
+
+
+def _normalize_sqlite_literal_intervals(query: exp.Query) -> exp.Query:
+    """Translate literal timestamp arithmetic into SQLite DATETIME modifiers."""
+
+    def replace(node: exp.Expression) -> exp.Expression:
+        if not isinstance(node, (exp.Add, exp.Sub)):
+            return node
+        interval = node.expression
+        if not isinstance(interval, exp.Interval):
+            return node
+        literal = interval.this
+        unit_expression = interval.args.get("unit")
+        if not isinstance(literal, exp.Literal) or not isinstance(
+            unit_expression, exp.Var
+        ):
+            return node
+        unit = unit_expression.name.lower().removesuffix("s")
+        if unit not in _SQLITE_DATETIME_INTERVAL_UNITS:
+            return node
+        try:
+            amount = Decimal(str(literal.this))
+        except InvalidOperation:
+            return node
+        if not amount.is_finite():
+            return node
+        if isinstance(node, exp.Sub):
+            amount = -amount
+        modifier = f"{amount:+f} {unit}s"
+        return exp.Anonymous(
+            this="DATETIME",
+            expressions=[node.this.copy(), exp.Literal.string(modifier)],
+        )
+
+    normalized = query.copy().transform(replace)
+    if not isinstance(normalized, exp.Query):
+        raise VerificationError("SQLite interval rewrite did not preserve a query")
+    return normalized
 
 
 def _install_sqlite_replay_limits(

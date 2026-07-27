@@ -533,6 +533,49 @@ class FakeWriteTools:
         return entities
 
 
+class _FakeSdkDocumentEntities:
+    def __init__(
+        self,
+        tools: FakeWriteTools,
+        *,
+        expose_content: bool,
+        gets: list[str],
+    ) -> None:
+        self._tools = tools
+        self._expose_content = expose_content
+        self._gets = gets
+
+    def get(self, urn: str) -> SimpleNamespace:
+        self._gets.append(urn)
+        if urn != self._tools.document_urn:
+            return SimpleNamespace(_aspects={})
+        contents = (
+            SimpleNamespace(text=self._tools.saved_content)
+            if self._expose_content
+            else SimpleNamespace()
+        )
+        return SimpleNamespace(
+            _aspects={
+                "documentInfo": SimpleNamespace(contents=contents),
+            }
+        )
+
+
+class _FakeSdkDocumentClient:
+    def __init__(
+        self,
+        tools: FakeWriteTools,
+        *,
+        expose_content: bool,
+        gets: list[str],
+    ) -> None:
+        self.entities = _FakeSdkDocumentEntities(
+            tools,
+            expose_content=expose_content,
+            gets=gets,
+        )
+
+
 def test_writeback_uses_fresh_read(
     change_request: ChangeRequest, context: DataHubChangeContext
 ) -> None:
@@ -556,6 +599,49 @@ def test_writeback_uses_fresh_read(
         "add_tags",
         "get_entities",
     ]
+
+
+def test_writeback_uses_fresh_sdk_document_content_when_agent_context_omits_it(
+    change_request: ChangeRequest, context: DataHubChangeContext
+) -> None:
+    tools = FakeWriteTools(expose_document_content=False)
+    sdk_gets: list[str] = []
+    writer = DataHubProofWriter(
+        _settings(),
+        client_factory=lambda: _FakeSdkDocumentClient(
+            tools,
+            expose_content=True,
+            gets=sdk_gets,
+        ),
+        tools=tools,  # type: ignore[arg-type]
+    )
+
+    result = writer.write(change_request, context, "exact proof")
+
+    assert result.fresh_read_verified
+    assert sdk_gets == [result.document_urn, result.document_urn]
+
+
+def test_writeback_rejects_document_when_agent_and_sdk_both_omit_content(
+    change_request: ChangeRequest, context: DataHubChangeContext
+) -> None:
+    tools = FakeWriteTools(expose_document_content=False)
+    sdk_gets: list[str] = []
+    writer = DataHubProofWriter(
+        _settings(),
+        client_factory=lambda: _FakeSdkDocumentClient(
+            tools,
+            expose_content=False,
+            gets=sdk_gets,
+        ),
+        tools=tools,  # type: ignore[arg-type]
+    )
+
+    with pytest.raises(WritebackError, match="did not expose proof document content"):
+        writer.write(change_request, context, "exact proof")
+
+    assert sdk_gets == [writer.expected_result(change_request).document_urn]
+    assert "add_tags" not in tools.calls
 
 
 def test_writeback_rejects_unconfirmed_mutation(

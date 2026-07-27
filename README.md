@@ -141,7 +141,12 @@ verified tag.
 
 For an existing DataHub deployment, set `DATAHUB_SERVER` and, when required,
 `DATAHUB_TOKEN` in an untracked environment before `make client-live`. Remote
-DataHub connections require HTTPS.
+DataHub connections require HTTPS. Rehearsal binds the exact proof to a
+deterministic Decision URN. The pinned Agent Context tool treats that URN as an
+update, so the live Make targets default `SAVE_DOCUMENT_RESTRICT_UPDATES=false`.
+Use a DataHub identity whose server-side permissions are limited to the proof
+documents and verified tag; set the variable explicitly to override the local
+default.
 
 The CLI path remains available:
 

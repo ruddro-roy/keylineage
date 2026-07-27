@@ -206,15 +206,24 @@ class DataHubProofWriter:
         try:
             with self._tools.context(fresh_client):
                 entities = self._tools.get_entities(urns)
+                by_urn: dict[str, Mapping[str, object]] = {
+                    str(entity.get("urn")): entity
+                    for entity in entities
+                    if isinstance(entity, Mapping) and "error" not in entity
+                }
+                for urn, entity in tuple(by_urn.items()):
+                    if not urn.startswith("urn:li:document:"):
+                        continue
+                    if _document_content(entity) is not None:
+                        continue
+                    sdk_content = _sdk_document_content(fresh_client, urn)
+                    if sdk_content is not None:
+                        by_urn[urn] = _with_document_content(entity, sdk_content)
         except Exception as exc:
             raise WritebackError(
                 f"Fresh DataHub read failed: {type(exc).__name__}"
             ) from exc
-        return {
-            str(entity.get("urn")): entity
-            for entity in entities
-            if isinstance(entity, Mapping) and "error" not in entity
-        }
+        return by_urn
 
     @staticmethod
     def _load_client_factory(settings: ConnectionSettings) -> Callable[[], object]:
@@ -290,13 +299,54 @@ def _has_tag(entity: Mapping[str, object], tag_urn: str) -> bool:
 def _require_matching_document_content(
     entity: Mapping[str, object], expected: str
 ) -> None:
-    info = entity.get("info")
-    if not isinstance(info, Mapping):
+    content = _document_content(entity)
+    if content is None:
         raise WritebackError("Fresh DataHub read did not expose proof document content")
-    contents = info.get("contents")
-    if not isinstance(contents, Mapping) or "text" not in contents:
-        raise WritebackError("Fresh DataHub read did not expose proof document content")
-    if contents.get("text") != expected:
+    if content != expected:
         raise WritebackError(
             "Fresh DataHub read returned different proof document content"
         )
+
+
+def _document_content(entity: Mapping[str, object]) -> str | None:
+    info = entity.get("info")
+    if not isinstance(info, Mapping):
+        return None
+    contents = info.get("contents")
+    if not isinstance(contents, Mapping):
+        return None
+    text = contents.get("text")
+    return text if isinstance(text, str) else None
+
+
+def _sdk_document_content(client: object, urn: str) -> str | None:
+    entities_client = getattr(client, "entities", None)
+    get_entity = getattr(entities_client, "get", None)
+    if not callable(get_entity):
+        return None
+    sdk_entity = cast(Callable[[str], object], get_entity)(urn)
+    aspects = getattr(sdk_entity, "_aspects", None)
+    document_info = _member(aspects, "documentInfo")
+    contents = _member(document_info, "contents")
+    text = _member(contents, "text")
+    return text if isinstance(text, str) else None
+
+
+def _member(value: object, name: str) -> object | None:
+    if isinstance(value, Mapping):
+        return value.get(name)
+    return getattr(value, name, None)
+
+
+def _with_document_content(
+    entity: Mapping[str, object], content: str
+) -> Mapping[str, object]:
+    supplemented = dict(entity)
+    raw_info = entity.get("info")
+    info = dict(raw_info) if isinstance(raw_info, Mapping) else {}
+    raw_contents = info.get("contents")
+    contents = dict(raw_contents) if isinstance(raw_contents, Mapping) else {}
+    contents["text"] = content
+    info["contents"] = contents
+    supplemented["info"] = info
+    return supplemented

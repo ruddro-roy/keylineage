@@ -73,6 +73,63 @@ def test_packet_executes_old_new_and_rollback(
     assert not evidence.contract_executed
 
 
+def test_packet_replays_live_datahub_literal_interval_query(
+    change_request: ChangeRequest, context: DataHubChangeContext
+) -> None:
+    live_query = """SELECT
+  customer_id AS entity_id,
+  SUM(
+    CASE
+      WHEN created_at >= CURRENT_TIMESTAMP - INTERVAL '30 days'
+      THEN order_total
+      ELSE 0
+    END
+  ) AS order_total_30d
+FROM analytics.customer_orders
+GROUP BY customer_id"""
+    live_context = context.model_copy(
+        update={"query_examples": (QuerySignal(source="SYSTEM", statement=live_query),)}
+    )
+    packet = compile_rename(
+        change_request,
+        live_context,
+        decide(change_request, live_context),
+    )
+
+    evidence = verify_packet(packet, change_request, live_context)
+
+    assert evidence.passed
+    assert evidence.actual_datahub_queries_replayed == 1
+
+
+def test_query_replay_normalizes_added_literal_interval(
+    change_request: ChangeRequest, context: DataHubChangeContext
+) -> None:
+    interval_context = context.model_copy(
+        update={
+            "query_examples": (
+                QuerySignal(
+                    source="SYSTEM",
+                    statement=(
+                        "SELECT customer_id FROM analytics.customer_orders "
+                        "WHERE created_at <= CURRENT_TIMESTAMP + INTERVAL '1 day'"
+                    ),
+                ),
+            )
+        }
+    )
+    packet = compile_rename(
+        change_request,
+        interval_context,
+        decide(change_request, interval_context),
+    )
+
+    evidence = verify_packet(packet, change_request, interval_context)
+
+    assert evidence.passed
+    assert evidence.actual_datahub_queries_replayed == 1
+
+
 def test_destructive_expand_is_rejected(
     change_request: ChangeRequest, context: DataHubChangeContext
 ) -> None:

@@ -9,6 +9,7 @@ DATAHUB_CLI_VERSION ?= 1.6.0.15
 DATAHUB_OSS_VERSION ?= v1.6.0
 UI_DIST := ui/dist
 PACKAGE_UI_DIST := src/rehearsal/ui_dist
+LIVE_DOCUMENT_ENV := SAVE_DOCUMENT_RESTRICT_UPDATES="$${SAVE_DOCUMENT_RESTRICT_UPDATES:-false}"
 
 .PHONY: api-fixture api-live build check client-fixture client-live datahub-demo datahub-down datahub-up demo format install lint live-demo package-ui release-check smoke test typecheck ui-build ui-dev ui-install ui-preview
 
@@ -43,7 +44,7 @@ demo:
 	$(UV) run rehearsal demo --output examples/customer-id-rename
 
 live-demo:
-	$(UV) run rehearsal compile demo/rehearsal/change-request.yaml \
+	$(LIVE_DOCUMENT_ENV) $(UV) run rehearsal compile demo/rehearsal/change-request.yaml \
 		--output examples/customer-id-rename-live \
 		--approve urn:li:corpuser:customer-data-owner \
 		--write-back
@@ -52,13 +53,13 @@ api-fixture:
 	$(UV) run rehearsal serve --mode fixture
 
 api-live:
-	$(UV) run rehearsal serve --mode live
+	$(LIVE_DOCUMENT_ENV) $(UV) run rehearsal serve --mode live
 
 client-fixture: package-ui
 	$(UV) run rehearsal serve --mode fixture
 
 client-live: package-ui
-	$(UV) run rehearsal serve --mode live
+	$(LIVE_DOCUMENT_ENV) $(UV) run rehearsal serve --mode live
 
 ui-install:
 	cd ui && npm ci
