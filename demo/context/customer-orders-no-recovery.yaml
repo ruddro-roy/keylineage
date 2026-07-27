@@ -1,0 +1,36 @@
+asset_urn: "urn:li:dataset:(urn:li:dataPlatform:keylineage,customer_orders,PROD)"
+name: customer_orders
+owners:
+  - urn: "urn:li:corpuser:customer-data-owner"
+    type: DATAOWNER
+domain: Customer Operations
+tags:
+  - pii
+  - encrypted
+glossary_terms:
+  - "urn:li:glossaryTerm:CustomerIdentifier"
+upstream:
+  - "urn:li:dataset:(urn:li:dataPlatform:keylineage,checkout_events,PROD)"
+downstream:
+  - "urn:li:dataset:(urn:li:dataPlatform:keylineage,customer_lifetime_value,PROD)"
+open_incidents:
+  - incident-recovery-gap-001
+lineage_is_complete: true
+usage:
+  query_count_30d: 1842
+  critical_consumers: 2
+crypto:
+  state: BLOCKED
+  backend: sindook
+  target_id: demo-customer-orders-v1
+  profile: age-envelope-v1
+  key_generation: 7
+  policy_digest: "sha256:9f8ea0a93a8288fdb6e55d3d90f1e94ade804eb6912a483e5aa94dfe5f1de810"
+  recipients:
+    - age1activeoperator0000000000000000000000000000000000000
+  last_rotated_at: "2026-06-26T12:00:00Z"
+  retained_versions: PRESENT
+  recovery_route_present: false
+old_ciphertext_access_possible: "NO"
+legal_hold_status: NONE
+context_conflicts: []

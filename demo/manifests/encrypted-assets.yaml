@@ -1,0 +1,22 @@
+schema_version: 1
+assets:
+  - asset_urn: "urn:li:dataset:(urn:li:dataPlatform:keylineage,checkout_events,PROD)"
+    target_id: demo-checkout-events-v1
+    backend: sindook
+    profile: age-envelope-v1
+    key_generation: 7
+  - asset_urn: "urn:li:dataset:(urn:li:dataPlatform:keylineage,customer_orders,PROD)"
+    target_id: demo-customer-orders-v1
+    backend: sindook
+    profile: age-envelope-v1
+    key_generation: 7
+  - asset_urn: "urn:li:dataset:(urn:li:dataPlatform:keylineage,customer_lifetime_value,PROD)"
+    target_id: demo-customer-lifetime-value-v1
+    backend: sindook
+    profile: age-envelope-v1
+    key_generation: 7
+  - asset_urn: "urn:li:dataset:(urn:li:dataPlatform:keylineage,executive_customer_dashboard,PROD)"
+    target_id: demo-executive-customer-dashboard-v1
+    backend: sindook
+    profile: age-envelope-v1
+    key_generation: 7

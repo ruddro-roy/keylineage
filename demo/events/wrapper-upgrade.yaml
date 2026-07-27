@@ -1,0 +1,19 @@
+event_id: incident-wrapper-upgrade-001
+kind: WRAPPER_ALGORITHM_UPGRADE
+reported_at: "2026-07-26T12:05:00Z"
+subject:
+  type: policy
+  policy_id: wrapper-baseline-2026
+evidence:
+  data_key_compromise: NONE
+  recipient_private_key_compromise: NONE
+  wrapping_key_compromise: NONE
+  old_ciphertext_access_possible: "NO"
+scope_hint:
+  domain: Customer Operations
+  dataset_urns:
+    - "urn:li:dataset:(urn:li:dataPlatform:keylineage,customer_orders,PROD)"
+requested_by: "urn:li:corpuser:security-architecture"
+source: "synthetic-demo"
+free_text: "Move the envelope wrapper to the approved recipient profile."
+requires_content_migration: false

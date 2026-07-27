@@ -3,6 +3,8 @@
 .env.*
 !.env.example
 .idea/
+.tools/
+.hypothesis/
 .mypy_cache/
 .pytest_cache/
 .ruff_cache/
@@ -16,6 +18,12 @@ dist/
 htmlcov/
 coverage.xml
 .coverage
+
+# Local service and test state
+*.db
+*.db-shm
+*.db-wal
+*.log
 
 # KeyLineage runtime state and cryptographic material
 .keylineage/

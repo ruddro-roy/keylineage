@@ -1,0 +1,19 @@
+event_id: incident-recovery-gap-001
+kind: RECOVERY_ROUTE_CHANGE
+reported_at: "2026-07-26T12:15:00Z"
+subject:
+  type: group
+  group_id: customer-operations-recipients
+evidence:
+  data_key_compromise: NONE
+  recipient_private_key_compromise: NONE
+  wrapping_key_compromise: NONE
+  old_ciphertext_access_possible: "NO"
+scope_hint:
+  domain: Customer Operations
+  dataset_urns:
+    - "urn:li:dataset:(urn:li:dataPlatform:keylineage,customer_orders,PROD)"
+requested_by: "urn:li:corpuser:security-operations"
+source: "synthetic-demo"
+free_text: "The proposed recipient change has no verified recovery identity."
+requires_content_migration: false
