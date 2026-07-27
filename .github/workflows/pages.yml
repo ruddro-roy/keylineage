@@ -32,6 +32,8 @@ jobs:
           cache-dependency-path: ui/package-lock.json
       - name: Build captured-evidence interface
         working-directory: ui
+        env:
+          VITE_CAPTURED_MODE: "true"
         run: npm ci && npm run build
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1

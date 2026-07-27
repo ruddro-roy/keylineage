@@ -40,6 +40,10 @@ dependencies = [
   "typer>=0.16,<1",
 ]
 
+[project.urls]
+Homepage = "https://ruddro-roy.github.io/rehearsal-datahub/"
+Repository = "https://github.com/ruddro-roy/rehearsal-datahub"
+
 [project.optional-dependencies]
 api = [
   "fastapi>=0.116,<1",

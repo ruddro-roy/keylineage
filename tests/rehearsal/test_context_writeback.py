@@ -1007,6 +1007,31 @@ def test_lineage_requires_complete_non_truncated_pagination(
     assert not complete
 
 
+def test_lineage_accepts_offset_only_agent_context_pagination() -> None:
+    payload = _lineage_payload([_lineage_result()])
+    downstreams = payload["downstreams"]
+    assert isinstance(downstreams, dict)
+    downstreams.pop("start")
+    downstreams.pop("count")
+
+    consumers, complete = context_module._lineage(payload)
+
+    assert len(consumers) == 1
+    assert complete
+
+
+@pytest.mark.parametrize("missing", ["start", "count"])
+def test_lineage_rejects_partial_graphql_pagination_aliases(missing: str) -> None:
+    payload = _lineage_payload([_lineage_result()])
+    downstreams = payload["downstreams"]
+    assert isinstance(downstreams, dict)
+    downstreams.pop(missing)
+
+    _, complete = context_module._lineage(payload)
+
+    assert not complete
+
+
 def _tool_page(
     *,
     start: object = 0,

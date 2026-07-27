@@ -577,13 +577,37 @@ def _lineage_columns(
 
 
 def _lineage_page_complete(root: Mapping[str, object], results: list[object]) -> bool:
-    pagination_names = ("start", "count", "total", "offset", "returned")
+    pagination_names = ("total", "offset", "returned")
     pagination: dict[str, int] = {}
     for name in pagination_names:
         value = root.get(name)
         if not isinstance(value, int) or isinstance(value, bool) or value < 0:
             return False
         pagination[name] = value
+
+    # Agent Context Kit 1.6 may expose only its offset-based pagination contract,
+    # while older responses also include GraphQL-style start/count aliases. When
+    # either alias is present, require both and validate them; otherwise the
+    # complete offset/returned/total contract remains sufficient.
+    start_present = "start" in root
+    count_present = "count" in root
+    if start_present != count_present:
+        return False
+    if start_present:
+        start = root.get("start")
+        count = root.get("count")
+        if (
+            not isinstance(start, int)
+            or isinstance(start, bool)
+            or start < 0
+            or not isinstance(count, int)
+            or isinstance(count, bool)
+            or count < 0
+        ):
+            return False
+        if start != pagination["offset"] or count < pagination["returned"]:
+            return False
+
     has_more = root.get("hasMore")
     if not isinstance(has_more, bool):
         return False
@@ -594,10 +618,8 @@ def _lineage_page_complete(root: Mapping[str, object], results: list[object]) ->
     offset = pagination["offset"]
     total = pagination["total"]
     return (
-        pagination["start"] == 0
-        and offset == 0
+        offset == 0
         and returned == len(results)
-        and pagination["count"] >= returned
         and total == returned
         and not has_more
         and not truncated

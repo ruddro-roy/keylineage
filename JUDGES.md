@@ -93,6 +93,8 @@ make datahub-down
 
 ## Static review
 
+Public review: <https://ruddro-roy.github.io/rehearsal-datahub/>
+
 ```bash
 make ui-preview
 ```

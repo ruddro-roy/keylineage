@@ -86,6 +86,7 @@ type Config = {
 
 const stages = ["CHANGE", "CONTEXT", "PLAN", "APPROVAL", "VERIFY", "PROOF"];
 const baseUrl = import.meta.env.BASE_URL;
+const capturedOnly = import.meta.env.VITE_CAPTURED_MODE === "true";
 
 function shortDigest(value?: string | null) {
   if (!value) return "Awaiting context";
@@ -139,17 +140,23 @@ export function App() {
   const connectionLabel = config?.connection_label ?? "Captured fixture proof";
 
   useEffect(() => {
+    const loadCapturedProof = () =>
+      fetch(`${baseUrl}proof.json`)
+        .then((response) => {
+          if (!response.ok) throw new Error("Captured proof is unavailable");
+          return response.json() as Promise<Proof>;
+        })
+        .then(setCapturedProof)
+        .catch((reason: Error) => setError(reason.message));
+
+    if (capturedOnly) {
+      void loadCapturedProof();
+      return;
+    }
+
     jsonRequest<Config>("/api/config")
       .then(setConfig)
-      .catch(() => {
-        fetch(`${baseUrl}proof.json`)
-          .then((response) => {
-            if (!response.ok) throw new Error("Captured proof is unavailable");
-            return response.json() as Promise<Proof>;
-          })
-          .then(setCapturedProof)
-          .catch((reason: Error) => setError(reason.message));
-      });
+      .catch(loadCapturedProof);
   }, []);
 
   const refresh = useCallback(async (runId: string) => {

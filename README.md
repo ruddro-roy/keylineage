@@ -164,6 +164,8 @@ make datahub-down
 
 ## Static judge interface
 
+Public review: <https://ruddro-roy.github.io/rehearsal-datahub/>
+
 ```bash
 make ui-preview
 ```
