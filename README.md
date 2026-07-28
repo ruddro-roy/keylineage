@@ -7,8 +7,9 @@ catalog evidence into an owner-gated, additive compatibility view and a
 reviewable proof packet. It does not alter, rename, or drop the governed source
 table.
 
-The project targets the DataHub hackathon's **Metadata-Aware Code Generation &
-Development** category.
+The project targets the DataHub hackathon's **Agents That Do Real Work**
+category: it reads governed context from DataHub, executes a reversible schema
+change rehearsal, and writes verified decision evidence back to DataHub.
 
 ## What the working slice does
 

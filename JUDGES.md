@@ -1,6 +1,6 @@
 # Rehearsal judge guide
 
-Category: **Metadata-Aware Code Generation & Development**
+Category: **Agents That Do Real Work**
 
 Rehearsal turns a proposed column rename into a DataHub-bound additive
 compatibility view, pauses for an accountable owner claim, and proves query
